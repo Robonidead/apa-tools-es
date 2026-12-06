@@ -1,0 +1,10 @@
+const fs=require('node:fs');const vm=require('node:vm');const assert=require('node:assert/strict');
+const js=fs.readFileSync(__dirname+'/index.html','utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];const ctx={module:{exports:{}}};vm.runInNewContext(js,ctx);const {generate}=ctx.module.exports;
+const base={authors:'García, A.\nPérez, J.',date:'2024',title:'Ejemplo'};
+let r=generate({...base,type:'book',publisher:'Editorial'});assert.equal(r.ref,'García, A., &amp; Pérez, J. (2024). <i>Ejemplo</i>. Editorial.');assert.equal(r.parenthetic,'(García &amp; Pérez, 2024)');assert.equal(r.narrative,'García y Pérez (2024)');
+r=generate({...base,type:'article',journal:'Revista',volume:'5',issue:'2',pages:'10–20',url:'10.1234/test'});assert.match(r.ref,/<i>Revista<\/i>, <i>5<\/i>\(2\), 10–20\. https:\/\/doi.org\/10.1234\/test$/);
+r=generate({...base,type:'thesis',degree:'Tesis de licenciatura',institution:'Universidad',repository:'Repositorio',url:'https://example.org/tesis'});assert.match(r.ref,/\[Tesis de licenciatura, Universidad\]\. Repositorio\./);
+r=generate({type:'web',authors:'Institución',site:'Institución',title:'Página',date:'2024-02-29',url:'https://example.org'});assert.equal(r.ref,'Institución. (2024, 29 de febrero). <i>Página</i>. https://example.org');
+r=generate({type:'book',title:'Sin autor',publisher:'Editorial'});assert.equal(r.parenthetic,'(<i>Sin autor</i>, s. f.)');
+r=generate({...base,authors:'A, B.\nC, D.\nE, F.',type:'book',publisher:'Editorial'});assert.equal(r.parenthetic,'(A et al., 2024)');
+assert.throws(()=>generate({...base,type:'web',date:'2023-02-29',url:'https://example.org'}));assert.throws(()=>generate({...base,type:'book',publisher:'Editorial',url:'javascript:alert(1)'}));assert.match(generate({...base,title:'<script>',type:'book',publisher:'Editorial'}).ref,/&lt;script&gt;/);console.log('9 grupos de comprobaciones: correctos');
